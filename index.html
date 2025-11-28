@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coach Builder Pro</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Animaciones simples */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Definición de color personalizado para Tailwind (cercano a 55, 235, 52) */
+        .color-accent {
+            --tw-bg-opacity: 1;
+            background-color: rgb(55 235 52 / var(--tw-bg-opacity)); /* #37eb34 */
+        }
+        .text-accent {
+            color: rgb(55 235 52 / var(--tw-text-opacity));
+        }
+        .border-accent {
+            border-color: rgb(55 235 52 / var(--tw-border-opacity));
+        }
+        .shadow-accent {
+            box-shadow: 0 10px 15px -3px rgb(55 235 52 / 0.25), 0 4px 6px -4px rgb(55 235 52 / 0.1);
+        }
+        .ring-accent {
+            --tw-ring-color: rgb(55 235 52 / var(--tw-ring-opacity));
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-white min-h-screen selection:bg-green-500 selection:text-white">
+
+    <div class="max-w-3xl mx-auto p-4 sm:p-6 pb-20">
+        
+        <!-- Header -->
+        <header class="mb-8 text-center space-y-2">
+            <div class="inline-flex items-center justify-center p-3 color-accent rounded-full shadow-lg shadow-accent/30 mb-2">
+                <i data-lucide="dumbbell" class="w-8 h-8 text-slate-900"></i>
+            </div>
+            <h1 class="text-3xl font-bold tracking-tight text-white">Coach Builder Pro</h1>
+            <p class="text-slate-400">Diseña rutinas personalizadas y envíalas al instante.</p>
+        </header>
+
+        <!-- Sección 1: Datos del Usuario -->
+        <section class="bg-slate-800 rounded-xl p-6 shadow-xl border border-slate-700 mb-6">
+            <h2 class="text-xl font-semibold mb-4 flex items-center gap-2 text-accent">
+                <i data-lucide="smartphone" class="w-5 h-5"></i>
+                Datos del Cliente
+            </h2>
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Número de WhatsApp / Teléfono</label>
+                <input 
+                    type="text" 
+                    id="phoneInput"
+                    placeholder="+54 9 11..."
+                    class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:ring-2 ring-accent focus:border-transparent outline-none transition"
+                >
+            </div>
+            
+            <!-- NUEVO CAMPO: Nombre de la Rutina -->
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-slate-300 mb-1">Nombre de la Rutina</label>
+                <input 
+                    type="text" 
+                    id="routineNameInput"
+                    placeholder="Ej: Full Body Nivel 1"
+                    class="w-full bg-slate-900 border border-slate-600 rounded-lg p-3 text-white placeholder-slate-500 focus:ring-2 ring-accent focus:border-transparent outline-none transition"
+                >
+            </div>
+            <!-- FIN NUEVO CAMPO -->
+
+        </section>
+
+        <!-- Sección 2: Selección de Días -->
+        <section class="bg-slate-800 rounded-xl p-6 shadow-xl border border-slate-700 mb-6">
+            <h2 class="text-xl font-semibold mb-4 flex items-center gap-2 text-accent">
+                <i data-lucide="calendar" class="w-5 h-5"></i>
+                Selección de Días
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="daysContainer">
+                <!-- Los botones se generan con JS -->
+            </div>
+        </section>
+
+        <!-- Sección 3: Constructor de Rutina -->
+        <div id="routineContainer" class="space-y-6">
+            <!-- Las tarjetas de rutina se generan con JS -->
+        </div>
+
+        <!-- Empty State (se muestra si no hay días) -->
+        <div id="emptyState" class="hidden text-center py-12 text-slate-500 bg-slate-800/50 rounded-xl border border-dashed border-slate-700 mt-6">
+            <p>Selecciona los días arriba para comenzar a armar la rutina.</p>
+        </div>
+
+        <!-- Botón de Enviar y Status -->
+        <div class="mt-8">
+            <div id="statusMessage" class="hidden mb-4 p-4 rounded-lg flex items-center gap-2"></div>
+
+            <button
+                id="submitBtn"
+                class="w-full py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-3 transition-all transform hover:-translate-y-1 bg-gradient-to-r from-[#37eb34] to-[#00c900] hover:from-[#49f246] hover:to-[#00d800] text-slate-900 shadow-accent/25"
+            >
+                <i data-lucide="send" class="w-6 h-6"></i> <span>Enviar Rutina al Cliente</span>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Lógica de la Aplicación -->
+    <script>
+        // --- Constantes y Estado ---
+        const DAYS_OF_WEEK = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+        const WEBHOOK_URL = "https://n8n.srv1127084.hstgr.cloud/webhook-test/5661a196-3433-4676-b4dc-302f78ce6aca";
+
+        let state = {
+            phoneNumber: '',
+            // Nuevo estado para el nombre de la rutina
+            routineName: '', 
+            selectedDays: [], // Array de strings
+            routineData: [],  // Array de objetos
+            isSubmitting: false
+        };
+
+        // --- Referencias al DOM ---
+        const phoneInput = document.getElementById('phoneInput');
+        // Nueva referencia
+        const routineNameInput = document.getElementById('routineNameInput');
+        const daysContainer = document.getElementById('daysContainer');
+        const routineContainer = document.getElementById('routineContainer');
+        const emptyState = document.getElementById('emptyState');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // --- Inicialización ---
+        function init() {
+            renderDays();
+            renderRoutine();
+            lucide.createIcons();
+
+            // Listener del teléfono
+            phoneInput.addEventListener('input', (e) => {
+                state.phoneNumber = e.target.value;
+            });
+            
+            // Listener del nombre de la rutina
+            routineNameInput.addEventListener('input', (e) => {
+                state.routineName = e.target.value;
+            });
+
+            // Listener del botón enviar
+            submitBtn.addEventListener('click', handleSubmit);
+        }
+
+        // --- Funciones de Lógica ---
+
+        function toggleDay(day) {
+            if (state.selectedDays.includes(day)) {
+                // Remover
+                state.selectedDays = state.selectedDays.filter(d => d !== day);
+                state.routineData = state.routineData.filter(item => item.day !== day);
+            } else {
+                // Agregar
+                state.selectedDays.push(day);
+                // Crear objeto base para el día
+                const newDayObj = {
+                    day: day,
+                    title: "",
+                    exercises: [{ name: "", sets: 3, reps: "10-12" }]
+                };
+                state.routineData.push(newDayObj);
+                
+                // Ordenar según el orden de la semana
+                state.routineData.sort((a, b) => 
+                    DAYS_OF_WEEK.indexOf(a.day) - DAYS_OF_WEEK.indexOf(b.day)
+                );
+            }
+            renderDays();
+            renderRoutine();
+        }
+
+        function updateDayTitle(dayIndex, newTitle) {
+            state.routineData[dayIndex].title = newTitle;
+        }
+
+        function addExercise(dayIndex) {
+            state.routineData[dayIndex].exercises.push({ name: "", sets: 3, reps: "" });
+            renderRoutine(); // Re-renderizar para mostrar el nuevo input
+        }
+
+        function removeExercise(dayIndex, exIndex) {
+            state.routineData[dayIndex].exercises = state.routineData[dayIndex].exercises.filter((_, idx) => idx !== exIndex);
+            renderRoutine();
+        }
+
+        function updateExercise(dayIndex, exIndex, field, value) {
+            state.routineData[dayIndex].exercises[exIndex][field] = value;
+        }
+
+        // --- Funciones de Renderizado ---
+
+        function renderDays() {
+            daysContainer.innerHTML = '';
+            DAYS_OF_WEEK.forEach(day => {
+                const isSelected = state.selectedDays.includes(day);
+                const btn = document.createElement('button');
+                btn.textContent = day;
+                btn.className = `p-2 rounded-lg text-sm font-medium transition-all duration-200 border ${
+                    isSelected 
+                      ? 'color-accent border-accent text-slate-900 shadow-lg shadow-accent/20 transform scale-105' 
+                      : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'
+                }`;
+                btn.onclick = () => toggleDay(day);
+                daysContainer.appendChild(btn);
+            });
+        }
+
+        function renderRoutine() {
+            routineContainer.innerHTML = '';
+            
+            if (state.routineData.length === 0) {
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                
+                state.routineData.forEach((dayData, dayIndex) => {
+                    // Crear tarjeta del día
+                    const card = document.createElement('div');
+                    card.className = "bg-slate-800 rounded-xl overflow-hidden shadow-xl border border-slate-700 fade-in";
+                    
+                    // Cabecera
+                    const header = document.createElement('div');
+                    header.className = "bg-slate-900/50 p-4 border-b border-slate-700 flex flex-col sm:flex-row sm:items-center gap-3";
+                    header.innerHTML = `
+                        <div class="color-accent/10 text-accent px-3 py-1 rounded-md text-sm font-bold w-fit">
+                            ${dayData.day}
+                        </div>
+                        <input 
+                            type="text" 
+                            placeholder="Título del día (Ej: Empuje, Pierna...)"
+                            value="${dayData.title}"
+                            oninput="updateDayTitle(${dayIndex}, this.value)"
+                            class="flex-1 bg-transparent border-b border-slate-600 focus:border-accent text-white placeholder-slate-500 px-2 py-1 outline-none transition"
+                        />
+                    `;
+                    card.appendChild(header);
+
+                    // Contenedor de ejercicios
+                    const exercisesDiv = document.createElement('div');
+                    exercisesDiv.className = "p-4 space-y-3";
+
+                    dayData.exercises.forEach((ex, exIndex) => {
+                        const row = document.createElement('div');
+                        row.className = "flex flex-col sm:flex-row gap-2 items-start sm:items-center bg-slate-900 p-3 rounded-lg border border-slate-700/50 group";
+                        
+                        row.innerHTML = `
+                            <div class="flex-1 w-full">
+                                <label class="text-xs text-slate-500 mb-1 block sm:hidden">Ejercicio</label>
+                                <input 
+                                    type="text" 
+                                    placeholder="Nombre del Ejercicio"
+                                    value="${ex.name}"
+                                    oninput="updateExercise(${dayIndex}, ${exIndex}, 'name', this.value)"
+                                    class="w-full bg-transparent text-white placeholder-slate-600 outline-none"
+                                />
+                            </div>
+                            <div class="flex gap-2 w-full sm:w-auto">
+                                <div class="w-20">
+                                    <label class="text-xs text-slate-500 mb-1 block sm:hidden">Series</label>
+                                    <input 
+                                        type="number" 
+                                        placeholder="Sets"
+                                        value="${ex.sets}"
+                                        oninput="updateExercise(${dayIndex}, ${exIndex}, 'sets', parseInt(this.value) || 0)"
+                                        class="w-full bg-slate-800 rounded px-2 py-1 text-center text-accent/80 border border-slate-700 focus:border-accent outline-none"
+                                    />
+                                </div>
+                                <div class="w-24">
+                                    <label class="text-xs text-slate-500 mb-1 block sm:hidden">Repes</label>
+                                    <input 
+                                        type="text" 
+                                        placeholder="Reps"
+                                        value="${ex.reps}"
+                                        oninput="updateExercise(${dayIndex}, ${exIndex}, 'reps', this.value)"
+                                        class="w-full bg-slate-800 rounded px-2 py-1 text-center text-green-300 border border-slate-700 focus:border-green-500 outline-none"
+                                    />
+                                </div>
+                                <button 
+                                    onclick="removeExercise(${dayIndex}, ${exIndex})"
+                                    class="p-2 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded transition self-end sm:self-center"
+                                    title="Eliminar ejercicio"
+                                >
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `;
+                        exercisesDiv.appendChild(row);
+                    });
+
+                    // Botón agregar ejercicio
+                    const addBtn = document.createElement('button');
+                    addBtn.className = "w-full py-3 mt-2 border-2 border-dashed border-slate-700 text-slate-400 rounded-lg hover:border-accent hover:text-accent transition flex items-center justify-center gap-2 text-sm font-medium";
+                    addBtn.innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Agregar Ejercicio`;
+                    addBtn.onclick = () => addExercise(dayIndex);
+                    exercisesDiv.appendChild(addBtn);
+
+                    card.appendChild(exercisesDiv);
+                    routineContainer.appendChild(card);
+                });
+            }
+            // Importante: recrear los iconos después de manipular el DOM
+            lucide.createIcons();
+        }
+
+        function showStatus(type, msg) {
+            statusMessage.className = `mb-4 p-4 rounded-lg flex items-center gap-2 ${
+                type === 'error' 
+                ? 'bg-red-500/20 text-red-200 border border-red-500/50' 
+                : 'bg-green-500/20 text-green-200 border border-green-500/50'
+            }`;
+            statusMessage.innerHTML = type === 'success' 
+                ? `<i data-lucide="check" class="w-5 h-5"></i> ${msg}`
+                : `${msg}`;
+            statusMessage.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        async function handleSubmit() {
+            if (!state.phoneNumber) {
+                showStatus('error', 'Por favor ingresa tu número de teléfono.');
+                return;
+            }
+            // Validación para el nombre de la rutina
+            if (!state.routineName) {
+                showStatus('error', 'Por favor ingresa un nombre para la rutina.');
+                return;
+            }
+            if (state.routineData.length === 0) {
+                showStatus('error', 'Selecciona al menos un día para la rutina.');
+                return;
+            }
+
+            // UI Loading state
+            state.isSubmitting = true;
+            submitBtn.disabled = true;
+            submitBtn.className = "w-full py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-3 transition-all transform bg-slate-700 text-slate-400 cursor-not-allowed";
+            submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i> Enviando...`;
+            lucide.createIcons();
+            statusMessage.classList.add('hidden');
+
+            const payload = {
+                phone: state.phoneNumber,
+                // Incluir el nombre de la rutina en el payload
+                routineName: state.routineName, 
+                routine: state.routineData,
+                selectedDays: state.selectedDays.join(", ")
+            };
+
+            try {
+                const response = await fetch(WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                const text = await response.text();
+                console.log("Respuesta servidor:", text);
+
+                if (response.ok) {
+                    showStatus('success', '¡Rutina enviada con éxito!');
+                } else {
+                    showStatus('error', 'Error al enviar la rutina. Intenta nuevamente.');
+                }
+            } catch (error) {
+                console.error(error);
+                showStatus('error', 'Error de conexión.');
+            } finally {
+                state.isSubmitting = false;
+                // Restaurar botón
+                submitBtn.disabled = false;
+                submitBtn.className = "w-full py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-3 transition-all transform hover:-translate-y-1 bg-gradient-to-r from-[#37eb34] to-[#00c900] hover:from-[#49f246] hover:to-[#00d800] text-slate-900 shadow-accent/25";
+                submitBtn.innerHTML = `<i data-lucide="send" class="w-6 h-6"></i> <span>Enviar Rutina al Cliente</span>`;
+                lucide.createIcons();
+            }
+        }
+
+        // Arrancar
+        init();
+    </script>
+</body>
+</html>
